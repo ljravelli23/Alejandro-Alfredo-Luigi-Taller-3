@@ -1,6 +1,6 @@
 {
   "name": "alejandro-alfredo-luigi-taller-3",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "API REST y GraphQL en NestJS para catalogar muestras planetarias (Taller 3)",
   "author": "",
   "private": true,
