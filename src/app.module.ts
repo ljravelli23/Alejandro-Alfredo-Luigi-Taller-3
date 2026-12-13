@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { SamplesModule } from './samples/samples.module';
 
+/**
+ * Módulo principal: reúne los módulos de la aplicación.
+ */
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [SamplesModule],
 })
 export class AppModule {}
