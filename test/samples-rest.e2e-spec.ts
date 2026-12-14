@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -30,6 +30,7 @@ describe('API REST de muestras (e2e)', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     await app.close();
   });
 
@@ -102,5 +103,23 @@ describe('API REST de muestras (e2e)', () => {
     await request(app.getHttpServer())
       .get(`/api/samples/${first.id}`)
       .expect(404);
+  });
+
+  it('anota en el log cada operación con lo que tardó', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log');
+    await request(app.getHttpServer()).get('/api/samples').expect(200);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^SamplesController\.findAll respondió en \d+ ms$/),
+    );
+  });
+
+  it('anota como advertencia los errores del pedido', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn');
+    await request(app.getHttpServer())
+      .get('/api/samples/no-es-un-uuid')
+      .expect(400);
+    expect(warn).toHaveBeenCalledWith(
+      'REST 400 Validation failed (uuid is expected)',
+    );
   });
 });

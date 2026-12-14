@@ -63,6 +63,7 @@ describe('API GraphQL de muestras (e2e)', () => {
     }).expect(200);
     expect(response.body.data).toBeNull();
     expect(response.body.errors[0].extensions.code).toBe('BAD_REQUEST');
+    expect(response.body.errors[0].message).toBe('title should not be empty');
     expect(response.body.errors[0].extensions.stacktrace).toBeUndefined();
   });
 
@@ -73,10 +74,11 @@ describe('API GraphQL de muestras (e2e)', () => {
     expect(response.body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
   });
 
-  it('sample(id) da error si la muestra no existe', async () => {
+  it('sample(id) da error NOT_FOUND si la muestra no existe', async () => {
     const response = await graphql(
       '{ sample(id: "00000000-0000-4000-8000-000000000000") { title } }',
     ).expect(200);
+    expect(response.body.errors[0].extensions.code).toBe('NOT_FOUND');
     expect(response.body.errors[0].message).toContain('No existe una muestra');
   });
 
