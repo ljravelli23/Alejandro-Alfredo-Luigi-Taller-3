@@ -11,6 +11,7 @@ import { SAMPLES_SEED } from './samples.seed';
  */
 @Injectable()
 export class SamplesRepository {
+  /** Muestras guardadas, por id. Arranca con las muestras de ejemplo. */
   private readonly samples = new Map<string, Sample>(
     SAMPLES_SEED.map((sample) => [sample.id, this.copy(sample)]),
   );
@@ -56,9 +57,9 @@ export class SamplesRepository {
   }
 
   /**
-   * Crea una copia de la muestra con `...`, como el `getState()` de la demo del
-   * profe. La lista de propiedades y la fecha se copian aparte porque son
-   * objetos, y así la copia no comparte nada con la muestra guardada.
+   * Crea una copia de la muestra con `...`. La lista de propiedades y la fecha
+   * se copian aparte porque son objetos, y así la copia no comparte nada con la
+   * muestra guardada.
    * @param sample Muestra que se va a copiar.
    * @returns Una muestra nueva con los mismos datos.
    */
