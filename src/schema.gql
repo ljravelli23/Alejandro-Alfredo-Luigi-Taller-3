@@ -1,0 +1,86 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""Datos para registrar una muestra nueva."""
+input CreateSampleInput {
+  collectedAt: DateTime!
+  description: String!
+  properties: [SampleProperty!]!
+  sector: ExplorationSector!
+  status: SampleStatus!
+  title: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""Sector o bioma del planeta donde se recolectó la muestra."""
+enum ExplorationSector {
+  """Cráter Norte"""
+  CraterNorte
+
+  """Subsuelo Alpha"""
+  SubsueloAlpha
+
+  """Zona Abisal"""
+  ZonaAbisal
+}
+
+type Mutation {
+  """Registra una muestra nueva."""
+  createSample(input: CreateSampleInput!): Sample!
+
+  """Elimina una muestra y la devuelve."""
+  removeSample(id: ID!): Sample!
+
+  """Edita solo los campos enviados de una muestra."""
+  updateSample(id: ID!, input: UpdateSampleInput!): Sample!
+}
+
+type Query {
+  """Trae una muestra por su id."""
+  sample(id: ID!): Sample!
+
+  """Lista todas las muestras, de la más reciente a la más antigua."""
+  samples: [Sample!]!
+}
+
+"""Muestra geológica o anomalía biológica del catálogo."""
+type Sample {
+  collectedAt: DateTime!
+  description: String!
+  id: ID!
+  properties: [SampleProperty!]!
+  sector: ExplorationSector!
+  status: SampleStatus!
+  title: String!
+}
+
+"""Propiedad que los escáneres detectaron en una muestra."""
+enum SampleProperty {
+  Crystalline
+  Organic
+  Radioactive
+  Volatile
+}
+
+"""Estado actual de una muestra dentro del laboratorio."""
+enum SampleStatus {
+  Cataloged
+  Decommissioned
+  Quarantined
+  Scanning
+}
+
+"""Campos de una muestra que se quieren cambiar."""
+input UpdateSampleInput {
+  collectedAt: DateTime
+  description: String
+  properties: [SampleProperty!]
+  sector: ExplorationSector
+  status: SampleStatus
+  title: String
+}
