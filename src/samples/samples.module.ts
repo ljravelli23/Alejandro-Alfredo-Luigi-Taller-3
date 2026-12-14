@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SamplesController } from './samples.controller';
 import { SamplesRepository } from './samples.repository';
+import { SamplesResolver } from './samples.resolver';
 import { SamplesService } from './samples.service';
 
 /**
@@ -8,6 +9,6 @@ import { SamplesService } from './samples.service';
  */
 @Module({
   controllers: [SamplesController],
-  providers: [SamplesService, SamplesRepository],
+  providers: [SamplesService, SamplesRepository, SamplesResolver],
 })
 export class SamplesModule {}

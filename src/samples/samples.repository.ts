@@ -11,8 +11,9 @@ import { SAMPLES_SEED } from './samples.seed';
  */
 @Injectable()
 export class SamplesRepository {
+  /** Muestras guardadas, por id. Arranca con las muestras de ejemplo. */
   private readonly samples = new Map<string, Sample>(
-    SAMPLES_SEED.map((sample) => [sample.id, structuredClone(sample)]),
+    SAMPLES_SEED.map((sample) => [sample.id, this.copy(sample)]),
   );
 
   /**
@@ -23,7 +24,7 @@ export class SamplesRepository {
   findAll(): Sample[] {
     return [...this.samples.values()]
       .sort((a, b) => b.collectedAt.getTime() - a.collectedAt.getTime())
-      .map((sample) => structuredClone(sample));
+      .map((sample) => this.copy(sample));
   }
 
   /**
@@ -33,7 +34,7 @@ export class SamplesRepository {
    */
   findById(id: string): Sample | undefined {
     const sample = this.samples.get(id);
-    return sample ? structuredClone(sample) : undefined;
+    return sample ? this.copy(sample) : undefined;
   }
 
   /**
@@ -42,8 +43,8 @@ export class SamplesRepository {
    * @returns Una copia de la muestra guardada.
    */
   save(sample: Sample): Sample {
-    this.samples.set(sample.id, structuredClone(sample));
-    return structuredClone(sample);
+    this.samples.set(sample.id, this.copy(sample));
+    return this.copy(sample);
   }
 
   /**
@@ -53,5 +54,20 @@ export class SamplesRepository {
    */
   delete(id: string): boolean {
     return this.samples.delete(id);
+  }
+
+  /**
+   * Crea una copia de la muestra con `...`. La lista de propiedades y la fecha
+   * se copian aparte porque son objetos, y así la copia no comparte nada con la
+   * muestra guardada.
+   * @param sample Muestra que se va a copiar.
+   * @returns Una muestra nueva con los mismos datos.
+   */
+  private copy(sample: Sample): Sample {
+    return {
+      ...sample,
+      properties: [...sample.properties],
+      collectedAt: new Date(sample.collectedAt),
+    };
   }
 }

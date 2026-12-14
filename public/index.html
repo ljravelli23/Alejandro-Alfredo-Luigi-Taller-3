@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catálogo de muestras planetarias</title>
+    <!-- Sin ícono: así el navegador no pide /favicon.ico, que no existe. -->
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        background: #eef1f6;
+        color: #1f2937;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+        background: #1e293b;
+        color: #f8fafc;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.4rem;
+      }
+
+      .api-switch label {
+        margin-left: 12px;
+        cursor: pointer;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        gap: 20px;
+        align-items: start;
+        padding: 20px 24px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+      }
+
+      .card-title {
+        margin: 0 0 14px;
+        font-size: 1.1rem;
+      }
+
+      form label {
+        display: block;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      form input,
+      form textarea,
+      form select {
+        display: block;
+        width: 100%;
+        margin-top: 4px;
+        padding: 7px 9px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font: inherit;
+        font-weight: 400;
+      }
+
+      fieldset {
+        margin: 0 0 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+      }
+
+      legend {
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      fieldset label {
+        display: inline-flex;
+        gap: 6px;
+        margin: 4px 14px 4px 0;
+        font-weight: 400;
+      }
+
+      fieldset input {
+        display: inline;
+        width: auto;
+        margin: 0;
+      }
+
+      button {
+        padding: 7px 14px;
+        border: none;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #ffffff;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        background: #64748b;
+      }
+
+      button.danger {
+        background: #dc2626;
+      }
+
+      .message {
+        min-height: 1.4em;
+        margin: 0 0 12px;
+        color: #15803d;
+      }
+
+      .message.error {
+        color: #b91c1c;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+
+      th,
+      td {
+        padding: 8px 6px;
+        border-bottom: 1px solid #e2e8f0;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      td small {
+        color: #64748b;
+      }
+
+      .badge {
+        padding: 2px 8px;
+        border-radius: 999px;
+        color: #ffffff;
+        font-size: 0.8rem;
+      }
+
+      .Quarantined {
+        background: #ea580c;
+      }
+
+      .Scanning {
+        background: #2563eb;
+      }
+
+      .Cataloged {
+        background: #16a34a;
+      }
+
+      .Decommissioned {
+        background: #6b7280;
+      }
+
+      .row-actions button {
+        display: block;
+        width: 100%;
+        margin-bottom: 6px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Catálogo de muestras planetarias</h1>
+      <div class="api-switch">
+        API:
+        <label>
+          <input
+            type="radio"
+            name="api"
+            value="rest"
+            checked
+            onchange="changeApi(this.value)"
+          />
+          REST
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="api"
+            value="graphql"
+            onchange="changeApi(this.value)"
+          />
+          GraphQL
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2 id="formTitle" class="card-title">Nueva muestra</h2>
+        <form id="sampleForm" onsubmit="saveSample(event)">
+          <label>Título <input id="title" /></label>
+          <label>
+            Descripción
+            <textarea id="description" rows="3"></textarea>
+          </label>
+          <label>Estado <select id="status"></select></label>
+          <fieldset>
+            <legend>Propiedades detectadas</legend>
+            <div id="properties"></div>
+          </fieldset>
+          <label>
+            Fecha de recolección
+            <input id="collectedAt" type="date" />
+          </label>
+          <label>Sector o bioma <select id="sector"></select></label>
+          <button type="submit">Guardar</button>
+          <button type="button" class="secondary" onclick="resetForm()">
+            Cancelar
+          </button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Catálogo (<span id="count">0</span>)</h2>
+        <p id="message" class="message"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Muestra</th>
+                <th>Estado</th>
+                <th>Propiedades</th>
+                <th>Recolección</th>
+                <th>Sector</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="samplesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      /** Atajo para buscar un elemento de la página por su id. */
+      const $ = (id) => document.getElementById(id);
+
+      // 1. Valores fijos de las muestras, como los define el enunciado.
+
+      /** Estados posibles de una muestra. */
+      const STATUSES = ['Quarantined', 'Scanning', 'Cataloged', 'Decommissioned'];
+
+      /** Propiedades que se pueden detectar en una muestra. */
+      const PROPERTIES = ['Radioactive', 'Organic', 'Crystalline', 'Volatile'];
+
+      /** Nombre que se muestra de cada sector, según su valor en las APIs. */
+      const SECTORS = {
+        CraterNorte: 'Cráter Norte',
+        SubsueloAlpha: 'Subsuelo Alpha',
+        ZonaAbisal: 'Zona Abisal',
+      };
+
+      /** Campos que se piden en las consultas GraphQL. */
+      const FIELDS = 'id title description status properties collectedAt sector';
+
+      // 2. Clientes de las APIs. Los dos tienen las mismas funciones, así que
+      // el resto de la página no sabe cuál está usando (patrón Strategy).
+
+      /**
+       * Hace un pedido a la API REST.
+       * @param {string} url Ruta del pedido.
+       * @param {string} [method] Método HTTP; si no se indica, GET.
+       * @param {object} [body] Datos que se envían como JSON.
+       * @returns {Promise<any>} La respuesta, ya convertida desde JSON.
+       * @throws {Error} Con el mensaje del servidor si la respuesta es un error.
+       */
+      async function rest(url, method = 'GET', body) {
+        const response = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: body && JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error([data.message].flat().join(', '));
+        }
+        return data;
+      }
+
+      /**
+       * Hace una consulta o una mutación a la API GraphQL.
+       * @param {string} query Texto de la consulta o de la mutación.
+       * @param {object} [variables] Variables de la operación.
+       * @returns {Promise<any>} El campo `data` de la respuesta.
+       * @throws {Error} Con los mensajes del servidor si hubo errores.
+       */
+      async function graphql(query, variables) {
+        const response = await fetch('/graphql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, variables }),
+        });
+        const { data, errors } = await response.json();
+        if (errors) {
+          throw new Error(errors.map((error) => error.message).join(', '));
+        }
+        return data;
+      }
+
+      /** Cliente de la API REST (`/api/samples`). */
+      const restApi = {
+        list: () => rest('/api/samples'),
+        create: (sample) => rest('/api/samples', 'POST', sample),
+        update: (id, changes) => rest(`/api/samples/${id}`, 'PATCH', changes),
+        remove: (id) => rest(`/api/samples/${id}`, 'DELETE'),
+      };
+
+      /** Cliente de la API GraphQL (`/graphql`). */
+      const graphqlApi = {
+        list: () =>
+          graphql(`{ samples { ${FIELDS} } }`).then((data) => data.samples),
+        create: (input) =>
+          graphql(
+            `mutation ($input: CreateSampleInput!) {
+              createSample(input: $input) { ${FIELDS} }
+            }`,
+            { input },
+          ).then((data) => data.createSample),
+        update: (id, input) =>
+          graphql(
+            `mutation ($id: ID!, $input: UpdateSampleInput!) {
+              updateSample(id: $id, input: $input) { ${FIELDS} }
+            }`,
+            { id, input },
+          ).then((data) => data.updateSample),
+        remove: (id) =>
+          graphql('mutation ($id: ID!) { removeSample(id: $id) { id } }', {
+            id,
+          }).then((data) => data.removeSample),
+      };
+
+      /** Los dos clientes, con el nombre que usa el selector. */
+      const APIS = { rest: restApi, graphql: graphqlApi };
+
+      /** Cliente elegido en el selector. */
+      let api = restApi;
+
+      /** Muestras que se ven en la tabla. */
+      let samples = [];
+
+      /** Id de la muestra que se está editando, o `null` si es una nueva. */
+      let editingId = null;
+
+      // 3. Tabla, formulario y mensajes.
+
+      /**
+       * Evita que un texto escrito por el usuario se interprete como HTML.
+       * @param {string} text Texto que se va a mostrar.
+       * @returns {string} El texto con sus caracteres especiales escapados.
+       */
+      function escapeHtml(text) {
+        return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+      }
+
+      /**
+       * Convierte una fecha ISO (`2026-12-01T00:00:00.000Z`) en `01/12/2026`.
+       * Usa solo la parte de la fecha, así la zona horaria no la cambia.
+       * @param {string} iso Fecha en formato ISO.
+       * @returns {string} La fecha como día/mes/año.
+       */
+      function formatDate(iso) {
+        const [year, month, day] = iso.slice(0, 10).split('-');
+        return `${day}/${month}/${year}`;
+      }
+
+      /**
+       * Arma la fila de la tabla de una muestra.
+       * @param {object} sample Muestra que se va a mostrar.
+       * @returns {string} El HTML de la fila.
+       */
+      function rowHtml(sample) {
+        return `<tr>
+          <td>
+            <strong>${escapeHtml(sample.title)}</strong><br />
+            <small>${escapeHtml(sample.description)}</small>
+          </td>
+          <td><span class="badge ${sample.status}">${sample.status}</span></td>
+          <td>${sample.properties.join(', ') || '-'}</td>
+          <td>${formatDate(sample.collectedAt)}</td>
+          <td>${SECTORS[sample.sector]}</td>
+          <td class="row-actions">
+            <button class="secondary" onclick="editSample('${sample.id}')">
+              Editar
+            </button>
+            <button class="danger" onclick="removeSample('${sample.id}')">
+              Eliminar
+            </button>
+          </td>
+        </tr>`;
+      }
+
+      /** Pide las muestras a la API elegida y las muestra en la tabla. */
+      async function loadSamples() {
+        samples = await api.list();
+        $('count').textContent = samples.length;
+        $('samplesBody').innerHTML = samples.map(rowHtml).join('');
+      }
+
+      /**
+       * Muestra un mensaje debajo del título del catálogo.
+       * @param {string} text Texto del mensaje.
+       * @param {boolean} [isError] Si es un error, se muestra en rojo.
+       */
+      function showMessage(text, isError = false) {
+        $('message').textContent = text;
+        $('message').className = isError ? 'message error' : 'message';
+      }
+
+      /**
+       * Lee los datos del formulario. No los valida: las reglas están en el
+       * servidor, y si algo no las cumple, su mensaje aparece en la página.
+       * @returns {object} Los datos de la muestra.
+       */
+      function formData() {
+        return {
+          title: $('title').value,
+          description: $('description').value,
+          status: $('status').value,
+          properties: PROPERTIES.filter(
+            (property) => $(`prop-${property}`).checked,
+          ),
+          collectedAt: $('collectedAt').value,
+          sector: $('sector').value,
+        };
+      }
+
+      /** Deja el formulario vacío, listo para una muestra nueva. */
+      function resetForm() {
+        editingId = null;
+        $('formTitle').textContent = 'Nueva muestra';
+        $('sampleForm').reset();
+      }
+
+      /**
+       * Pasa los datos de una muestra al formulario para editarla.
+       * @param {string} id Identificador de la muestra.
+       */
+      function editSample(id) {
+        const sample = samples.find((item) => item.id === id);
+        editingId = id;
+        $('formTitle').textContent = 'Editar muestra';
+        $('title').value = sample.title;
+        $('description').value = sample.description;
+        $('status').value = sample.status;
+        PROPERTIES.forEach((property) => {
+          $(`prop-${property}`).checked = sample.properties.includes(property);
+        });
+        $('collectedAt').value = sample.collectedAt.slice(0, 10);
+        $('sector').value = sample.sector;
+      }
+
+      /**
+       * Guarda el formulario: crea una muestra nueva o edita la elegida.
+       * @param {SubmitEvent} event Envío del formulario.
+       */
+      async function saveSample(event) {
+        event.preventDefault();
+        try {
+          if (editingId) {
+            await api.update(editingId, formData());
+            showMessage('Muestra actualizada.');
+          } else {
+            await api.create(formData());
+            showMessage('Muestra creada.');
+          }
+          resetForm();
+          await loadSamples();
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      }
+
+      /**
+       * Elimina una muestra, después de pedir confirmación.
+       * @param {string} id Identificador de la muestra.
+       */
+      async function removeSample(id) {
+        if (!confirm('¿Eliminar esta muestra?')) {
+          return;
+        }
+        try {
+          await api.remove(id);
+          if (editingId === id) {
+            resetForm();
+          }
+          showMessage('Muestra eliminada.');
+          await loadSamples();
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      }
+
+      /**
+       * Cambia la API que usa la página y vuelve a cargar la tabla con ella.
+       * @param {string} name `rest` o `graphql`.
+       */
+      async function changeApi(name) {
+        api = APIS[name];
+        try {
+          await loadSamples();
+          showMessage(`Ahora se usa la API ${name === 'rest' ? 'REST' : 'GraphQL'}.`);
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      }
+
+      // 4. Arranque: llena las listas del formulario y carga el catálogo.
+      $('status').innerHTML = STATUSES.map(
+        (status) => `<option>${status}</option>`,
+      ).join('');
+      $('properties').innerHTML = PROPERTIES.map(
+        (property) =>
+          `<label><input type="checkbox" id="prop-${property}" /> ${property}</label>`,
+      ).join('');
+      $('sector').innerHTML = Object.entries(SECTORS)
+        .map(([value, name]) => `<option value="${value}">${name}</option>`)
+        .join('');
+      loadSamples().catch((error) => showMessage(error.message, true));
+    </script>
+  </body>
+</html>
