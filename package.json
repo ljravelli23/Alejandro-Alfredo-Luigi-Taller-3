@@ -1,6 +1,6 @@
 {
   "name": "alejandro-alfredo-luigi-taller-3",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "API REST y GraphQL en NestJS para catalogar muestras planetarias (Taller 3)",
   "author": "Alejandro López, Alfredo Gruber y Luigi Ravelli",
   "private": true,
